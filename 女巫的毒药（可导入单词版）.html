@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>女巫毒药游戏</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        /* 样式保持不变 */
+        * {
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        body {
+            background-color: #2c1a4d;
+            color: #fff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            background-image: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), 
+                              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="%232c1a4d"/><path d="M0 0L100 100M100 0L0 100" stroke="%233a2568" stroke-width="2"/></svg>');
+        }
+        .container {
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+        }
+        h1 {
+            color: #b19cd9;
+            text-shadow: 0 0 10px rgba(177, 156, 217, 0.7);
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+        }
+        .game-setup {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border: 2px solid #9c7bd6;
+        }
+        .import-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: rgba(76, 61, 114, 0.5);
+            border-radius: 8px;
+            width: 100%;
+        }
+        .import-section h3 {
+            margin-top: 0;
+            color: #b19cd9;
+        }
+        .player-setup {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+        .player {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+            border-radius: 8px;
+            background-color: rgba(76, 61, 114, 0.5);
+            width: 45%;
+        }
+        select {
+            padding: 8px;
+            border-radius: 5px;
+            border: none;
+            background-color: #4a3a6d;
+            color: white;
+            margin-top: 5px;
+            width: 100%;
+        }
+        button {
+            background-color: #9c7bd6;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+            transition: background-color 0.3s, transform 0.2s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+        button:hover {
+            background-color: #b19cd9;
+            transform: translateY(-2px);
+        }
+        button:active {
+            transform: translateY(1px);
+        }
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            margin: 10px 0;
+        }
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+        .file-input-button {
+            background-color: #6c5b9a;
+            padding: 10px 20px;
+            border-radius: 5px;
+            display: inline-block;
+        }
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+            perspective: 1000px;
+        }
+        .card {
+            height: 100px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+        }
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+        .card-front {
+            background-color: #9c7bd6;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="%238a6bc9" opacity="0.5"/><path d="M30,30 L70,70 M70,30 L30,70" stroke="%237a5ab9" stroke-width="8"/></svg>');
+            background-size: cover;
+        }
+        .card-back {
+            background-color: #4a3a6d;
+            transform: rotateY(180deg);
+            text-align: center;
+        }
+        .word-text {
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+        .word-phonetic {
+            font-size: 12px;
+            color: #d0c9e6;
+        }
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #9c7bd6;
+        }
+        .player-info {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+            border-radius: 8px;
+            width: 45%;
+        }
+        .player-a-info {
+            background-color: rgba(255, 107, 107, 0.2);
+            border: 2px solid #ff6b6b;
+        }
+        .player-b-info {
+            background-color: rgba(78, 205, 196, 0.2);
+            border: 2px solid #4ecdc4;
+        }
+        .current-turn {
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 0 0 5px rgba(255, 215, 0, 0.7);
+            font-size: 1.1rem;
+        }
+        .game-result {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 10px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 2px solid #9c7bd6;
+        }
+        .hidden {
+            display: none;
+        }
+        .poison-card {
+            animation: poison-pulse 1s infinite;
+        }
+        .poison-card .card-back {
+            background-color: #ff0000;
+        }
+        @keyframes poison-pulse {
+            0% { box-shadow: 0 0 5px #ff0000; }
+            50% { box-shadow: 0 0 20px #ff0000; }
+            100% { box-shadow: 0 0 5px #ff0000; }
+        }
+        .audio-controls {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .audio-controls button {
+            padding: 8px 15px;
+            font-size: 14px;
+            margin: 0 5px;
+        }
+        .current-word-list {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #d0c9e6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>女巫毒药游戏</h1>
+        
+        <div class="game-setup" id="setup-phase">
+            <div class="import-section">
+                <h3>导入词库</h3>
+                <p>请上传Excel文件，第一列应为"单词/音标"格式</p>
+                <div class="file-input-wrapper">
+                    <button class="file-input-button">选择Excel文件</button>
+                    <input type="file" id="excel-file" accept=".xlsx, .xls">
+                </div>
+                <div class="current-word-list" id="current-word-list">
+                    当前使用默认词库，共36个单词
+                </div>
+            </div>
+            
+            <h2>选择你的毒药</h2>
+            <div class="player-setup">
+                <div class="player">
+                    <h3>玩家A</h3>
+                    <select id="player-a-poison">
+                        <!-- 选项将由JavaScript填充 -->
+                    </select>
+                </div>
+                <div class="player">
+                    <h3>玩家B</h3>
+                    <select id="player-b-poison">
+                        <!-- 选项将由JavaScript填充 -->
+                    </select>
+                </div>
+            </div>
+            <button id="start-game">开始游戏</button>
+        </div>
+        
+        <div class="game-info hidden" id="game-phase">
+            <div class="player-info player-a-info">
+                <h3>玩家A</h3>
+                <div id="player-a-turn" class="current-turn">当前回合</div>
+            </div>
+            <div class="player-info player-b-info">
+                <h3>玩家B</h3>
+                <div id="player-b-turn">等待中</div>
+            </div>
+        </div>
+        
+        <div class="game-board" id="word-grid">
+            <!-- 卡片网格将由JavaScript生成 -->
+        </div>
+        
+        <div class="game-result hidden" id="game-result">
+            <!-- 游戏结果将显示在这里 -->
+        </div>
+        
+        <button id="restart-game" class="hidden">重新开始</button>
+        
+        <div class="audio-controls">
+            <button id="toggle-music">暂停音乐</button>
+            <button id="toggle-sfx">关闭音效</button>
+        </div>
+    </div>
+
+    <!-- 音频元素 -->
+    <audio id="background-music" loop>
+        <source src="https://assets.mixkit.co/music/preview/mixkit-spooky-ambience-927.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="flip-sound">
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-card-flip-914.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="poison-sound">
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-horror-failure-257.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="applause-sound">
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-winning-chimes-2015.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // 默认单词列表
+        const defaultWordList = [
+            { word: "science", phonetic: "/'saɪəns/" },
+            { word: "museum", phonetic: "/mju:'zi:əm/" },
+            { word: "post office", phonetic: "/'pəust 'ɔfis/" },
+            { word: "bookstore", phonetic: "/'bukstɔ:(r)/" },
+            { word: "cinema", phonetic: "/'sinəmə/" },
+            { word: "hospital", phonetic: "/'hɔspitl/" },
+            { word: "crossing", phonetic: "/'krɔsiŋ/" },
+            { word: "straight", phonetic: "/streit/" },
+            { word: "sir", phonetic: "/sɜ:(r)/" },
+            { word: "interesting", phonetic: "/'intrəstiŋ/" },
+            { word: "Italian", phonetic: "/i'tæliən/" },
+            { word: "restaurant", phonetic: "/'restərɔnt/" },
+            { word: "street", phonetic: "/stri:t/" },
+            { word: "get", phonetic: "/get/" },
+            { word: "gave", phonetic: "/geiv/" },
+            { word: "feature", phonetic: "/'fi:tʃə(r)/" },
+            { word: "follow", phonetic: "/'fɔləu/" },
+            { word: "far", phonetic: "/fɑ:(r)/" },
+            { word: "tell", phonetic: "/tel/" },
+            { word: "on foot", phonetic: "" },
+            { word: "by", phonetic: "/bai/" },
+            { word: "bus", phonetic: "/bʌs/" },
+            { word: "plane", phonetic: "/plein/" },
+            { word: "taxi", phonetic: "/'tæksi/" },
+            { word: "ship", phonetic: "/ʃip/" },
+            { word: "subway", phonetic: "/'sʌbwei/" },
+            { word: "train", phonetic: "/trein/" },
+            { word: "slow", phonetic: "/sləu/" },
+            { word: "down", phonetic: "/daun/" },
+            { word: "slow down", phonetic: "" },
+            { word: "stop", phonetic: "/stɔp/" },
+            { word: "Mrs", phonetic: "/'misiz/" },
+            { word: "early", phonetic: "/'ɜ:li/" },
+            { word: "helmet", phonetic: "/'helmit/" },
+            { word: "must", phonetic: "/mʌst/" },
+            { word: "wear", phonetic: "/weə(r)/" }
+        ];
+
+        // 当前使用的单词列表
+        let currentWordList = [...defaultWordList];
+        let selectedWords = [];
+
+        // 游戏状态变量
+        let gameState = {
+            currentPlayer: 'A',
+            playerAPoison: '',
+            playerBPoison: '',
+            selectedWords: [],
+            gameOver: false
+        };
+
+        // 音频控制
+        let musicEnabled = true;
+        let sfxEnabled = true;
+
+        // 初始化游戏
+        function initGame() {
+            console.log("=== 初始化游戏 ===");
+            
+            // 重置游戏状态
+            gameState = {
+                currentPlayer: 'A',
+                playerAPoison: '',
+                playerBPoison: '',
+                selectedWords: [],
+                gameOver: false
+            };
+            
+            // 重新选择随机单词
+            selectRandomWords();
+            
+            // 填充毒药选择下拉菜单
+            populatePoisonSelectors();
+            
+            // 显示设置阶段，隐藏游戏阶段
+            document.getElementById('setup-phase').classList.remove('hidden');
+            document.getElementById('game-phase').classList.add('hidden');
+            document.getElementById('game-result').classList.add('hidden');
+            document.getElementById('restart-game').classList.add('hidden');
+            
+            // 清空单词网格
+            const wordGrid = document.getElementById('word-grid');
+            wordGrid.innerHTML = '';
+            
+            // 重置音频
+            document.getElementById('background-music').pause();
+            document.getElementById('background-music').currentTime = 0;
+            
+            console.log("初始化完成，当前选中的单词:", selectedWords.map(w => w.word));
+        }
+
+        // 填充毒药选择下拉菜单
+        function populatePoisonSelectors() {
+            const playerAPoisonSelect = document.getElementById('player-a-poison');
+            const playerBPoisonSelect = document.getElementById('player-b-poison');
+            
+            playerAPoisonSelect.innerHTML = '';
+            playerBPoisonSelect.innerHTML = '';
+            
+            selectedWords.forEach(word => {
+                const optionA = document.createElement('option');
+                optionA.value = word.word;
+                optionA.textContent = `${word.word} ${word.phonetic}`;
+                playerAPoisonSelect.appendChild(optionA);
+                
+                const optionB = document.createElement('option');
+                optionB.value = word.word;
+                optionB.textContent = `${word.word} ${word.phonetic}`;
+                playerBPoisonSelect.appendChild(optionB);
+            });
+            
+            // 更新词库信息
+            document.getElementById('current-word-list').textContent = 
+                `当前使用${selectedWords.length}个单词，来自${currentWordList === defaultWordList ? '默认词库' : '导入词库'}`;
+        }
+
+        // 从当前词库中随机选择36个单词
+        function selectRandomWords() {
+            console.log("开始选择随机单词...");
+            
+            // 打乱词库顺序
+            const shuffled = [...currentWordList];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            
+            // 选择前36个单词，如果不够则循环使用
+            selectedWords = [];
+            let index = 0;
+            while (selectedWords.length < 36) {
+                selectedWords.push(shuffled[index % shuffled.length]);
+                index++;
+            }
+            
+            console.log("选择的36个单词:", selectedWords.map(w => w.word));
+        }
+
+        // 处理Excel文件导入
+        function handleExcelFile(file) {
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    
+                    // 获取第一个工作表
+                    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    
+                    // 处理数据 - 假设第一列是单词/音标
+                    const importedWords = [];
+                    for (let i = 0; i < jsonData.length; i++) {
+                        const row = jsonData[i];
+                        if (row.length > 0 && row[0]) {
+                            const cellValue = row[0].toString().trim();
+                            
+                            // 尝试解析单词和音标
+                            let word, phonetic;
+                            if (cellValue.includes('/')) {
+                                const parts = cellValue.split('/');
+                                word = parts[0].trim();
+                                phonetic = '/' + parts.slice(1).join('/').trim();
+                            } else {
+                                word = cellValue;
+                                phonetic = '';
+                            }
+                            
+                            if (word) {
+                                importedWords.push({ word, phonetic });
+                            }
+                        }
+                    }
+                    
+                    if (importedWords.length > 0) {
+                        currentWordList = importedWords;
+                        selectRandomWords();
+                        populatePoisonSelectors();
+                        alert(`成功导入 ${importedWords.length} 个单词！`);
+                    } else {
+                        alert('未能从Excel文件中提取到有效单词，请检查文件格式。');
+                    }
+                } catch (error) {
+                    console.error('Excel解析错误:', error);
+                    alert('Excel文件解析失败，请确保文件格式正确。');
+                }
+            };
+            
+            reader.onerror = function() {
+                alert('文件读取失败，请重试。');
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 开始游戏
+        function startGame() {
+            const playerAPoison = document.getElementById('player-a-poison').value;
+            const playerBPoison = document.getElementById('player-b-poison').value;
+            
+            if (!playerAPoison || !playerBPoison) {
+                alert('两位玩家都必须选择毒药单词！');
+                return;
+            }
+            
+            // 正确保存玩家选择的毒药
+            gameState.playerAPoison = playerAPoison;
+            gameState.playerBPoison = playerBPoison;
+            
+            console.log("=== 游戏开始 ===");
+            console.log("玩家A毒药:", gameState.playerAPoison);
+            console.log("玩家B毒药:", gameState.playerBPoison);
+            console.log("当前选中的单词列表:", selectedWords.map(w => w.word));
+            console.log("玩家A毒药是否在选中列表中:", selectedWords.some(w => w.word === gameState.playerAPoison));
+            console.log("玩家B毒药是否在选中列表中:", selectedWords.some(w => w.word === gameState.playerBPoison));
+            
+            // 隐藏设置阶段，显示游戏阶段
+            document.getElementById('setup-phase').classList.add('hidden');
+            document.getElementById('game-phase').classList.remove('hidden');
+            
+            // 创建单词网格
+            createWordGrid();
+            
+            // 更新玩家回合显示
+            updateTurnDisplay();
+            
+            // 播放背景音乐
+            if (musicEnabled) {
+                document.getElementById('background-music').play().catch(e => {
+                    console.log("自动播放被阻止，请手动播放音乐");
+                });
+            }
+        }
+
+        // 创建单词网格
+        function createWordGrid() {
+            const wordGrid = document.getElementById('word-grid');
+            wordGrid.innerHTML = '';
+            
+            // 创建卡片
+            selectedWords.forEach(word => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.dataset.word = word.word;
+                
+                const cardFront = document.createElement('div');
+                cardFront.className = 'card-front';
+                
+                const cardBack = document.createElement('div');
+                cardBack.className = 'card-back';
+                
+                const wordText = document.createElement('div');
+                wordText.className = 'word-text';
+                wordText.textContent = word.word;
+                
+                const wordPhonetic = document.createElement('div');
+                wordPhonetic.className = 'word-phonetic';
+                wordPhonetic.textContent = word.phonetic;
+                
+                cardBack.appendChild(wordText);
+                cardBack.appendChild(wordPhonetic);
+                
+                card.appendChild(cardFront);
+                card.appendChild(cardBack);
+                
+                card.addEventListener('click', () => flipCard(word.word, card));
+                
+                wordGrid.appendChild(card);
+            });
+            
+            console.log("创建了", selectedWords.length, "张卡片");
+        }
+
+        // 翻转卡片
+        function flipCard(word, card) {
+            if (gameState.gameOver || card.classList.contains('flipped') || gameState.selectedWords.includes(word)) {
+                return;
+            }
+            
+            // 播放翻转音效
+            if (sfxEnabled) {
+                document.getElementById('flip-sound').play();
+            }
+            
+            // 翻转卡片
+            card.classList.add('flipped');
+            
+            // 标记单词为已选
+            gameState.selectedWords.push(word);
+            
+            console.log("=== 卡片翻转 ===");
+            console.log("当前玩家:", gameState.currentPlayer);
+            console.log("翻到的单词:", word);
+            console.log("玩家A毒药:", gameState.playerAPoison);
+            console.log("玩家B毒药:", gameState.playerBPoison);
+            console.log("是否匹配玩家A毒药:", word === gameState.playerAPoison);
+            console.log("是否匹配玩家B毒药:", word === gameState.playerBPoison);
+            
+            // 检查是否选择了对方的毒药
+            let isPoison = false;
+            let poisonWord = '';
+            
+            if (gameState.currentPlayer === 'A' && word === gameState.playerBPoison) {
+                isPoison = true;
+                poisonWord = gameState.playerBPoison;
+                console.log("玩家A吃到了玩家B的毒药!");
+            } else if (gameState.currentPlayer === 'B' && word === gameState.playerAPoison) {
+                isPoison = true;
+                poisonWord = gameState.playerAPoison;
+                console.log("玩家B吃到了玩家A的毒药!");
+            }
+            
+            if (isPoison) {
+                console.log("!!! 吃到毒药了 !!! 毒药单词:", poisonWord);
+                // 延迟显示结果，让翻转动画完成
+                setTimeout(() => {
+                    endGame(gameState.currentPlayer, poisonWord);
+                }, 600);
+                return;
+            }
+            
+            // 播放鼓掌音效
+            if (sfxEnabled) {
+                document.getElementById('applause-sound').play();
+            }
+            
+            // 切换玩家
+            setTimeout(() => {
+                gameState.currentPlayer = gameState.currentPlayer === 'A' ? 'B' : 'A';
+                updateTurnDisplay();
+            }, 600);
+        }
+
+        // 更新回合显示
+        function updateTurnDisplay() {
+            const playerATurn = document.getElementById('player-a-turn');
+            const playerBTurn = document.getElementById('player-b-turn');
+            
+            if (gameState.currentPlayer === 'A') {
+                playerATurn.textContent = '当前回合';
+                playerATurn.classList.add('current-turn');
+                playerBTurn.textContent = '等待中';
+                playerBTurn.classList.remove('current-turn');
+            } else {
+                playerATurn.textContent = '等待中';
+                playerATurn.classList.remove('current-turn');
+                playerBTurn.textContent = '当前回合';
+                playerBTurn.classList.add('current-turn');
+            }
+        }
+
+        // 结束游戏
+        function endGame(losingPlayer, poisonWord) {
+            gameState.gameOver = true;
+            
+            // 播放毒药音效
+            if (sfxEnabled) {
+                document.getElementById('poison-sound').play();
+            }
+            
+            // 暂停背景音乐
+            document.getElementById('background-music').pause();
+            
+            // 标记毒药卡片
+            console.log("=== 游戏结束 ===");
+            console.log("标记毒药卡片:", poisonWord);
+            
+            const poisonCards = document.querySelectorAll(`.card[data-word="${poisonWord}"]`);
+            console.log("找到的毒药卡片数量:", poisonCards.length);
+            
+            poisonCards.forEach(card => {
+                card.classList.add('poison-card');
+                console.log("已标记毒药卡片:", card.dataset.word);
+            });
+            
+            // 显示游戏结果
+            const gameResult = document.getElementById('game-result');
+            gameResult.textContent = `游戏结束！玩家${losingPlayer}吃到了毒药，玩家${losingPlayer === 'A' ? 'B' : 'A'}获胜！`;
+            gameResult.classList.remove('hidden');
+            
+            // 显示重新开始按钮
+            document.getElementById('restart-game').classList.remove('hidden');
+        }
+
+        // 事件监听器
+        document.getElementById('start-game').addEventListener('click', startGame);
+        document.getElementById('restart-game').addEventListener('click', initGame);
+
+        // Excel文件导入
+        document.getElementById('excel-file').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                handleExcelFile(file);
+            }
+        });
+
+        // 音频控制
+        document.getElementById('toggle-music').addEventListener('click', function() {
+            musicEnabled = !musicEnabled;
+            if (musicEnabled) {
+                document.getElementById('background-music').play();
+                this.textContent = '暂停音乐';
+            } else {
+                document.getElementById('background-music').pause();
+                this.textContent = '播放音乐';
+            }
+        });
+
+        document.getElementById('toggle-sfx').addEventListener('click', function() {
+            sfxEnabled = !sfxEnabled;
+            this.textContent = sfxEnabled ? '关闭音效' : '开启音效';
+        });
+
+        // 初始化游戏
+        selectRandomWords();
+        initGame();
+    </script>
+</body>
+</html>
